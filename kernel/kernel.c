@@ -32,9 +32,6 @@
 #define PIC2_DATA        0xA1
 #define PIC_EOI          0x20
 
-#define KBD_DATA         0x60
-#define KBD_STATUS       0x64
-
 #define IDT_ENTRIES      256
 
 /* ============================================================
@@ -241,11 +238,6 @@ static inline void io_wait(void)
 static inline void cpu_cli(void)
 {
     __asm__ volatile ("cli");
-}
-
-static inline void cpu_sti(void)
-{
-    __asm__ volatile ("sti");
 }
 
 static inline void cpu_hlt(void)
@@ -455,62 +447,6 @@ static __attribute__((unused)) void pic_eoi(uint8_t irq)
         outb(PIC2_COMMAND, PIC_EOI);
 
     outb(PIC1_COMMAND, PIC_EOI);
-}
-
-/* ============================================================
- * Keyboard
- * ============================================================ */
-
-static const char keyboard_map[128] = {
-    0,
-    27,
-    '1','2','3','4','5','6','7','8','9','0',
-    '-','=',
-    '\b',
-    '\t',
-    'q','w','e','r','t','y','u','i','o','p',
-    '[',']',
-    '\n',
-    0,
-    'a','s','d','f','g','h','j','k','l',
-    ';','\'','`',
-    0,
-    '\\',
-    'z','x','c','v','b','n','m',
-    ',','.','/',
-    0,
-    '*',
-    0,
-    ' '
-};
-
-static int keyboard_read(char *character)
-{
-    uint8_t status;
-    uint8_t scancode;
-
-    if (character == NULL)
-        return 0;
-
-    status = inb(KBD_STATUS);
-
-    if ((status & 1) == 0)
-        return 0;
-
-    scancode = inb(KBD_DATA);
-
-    if (scancode & 0x80)
-        return 0;
-
-    if (scancode >= sizeof(keyboard_map))
-        return 0;
-
-    if (keyboard_map[scancode] == 0)
-        return 0;
-
-    *character = keyboard_map[scancode];
-
-    return 1;
 }
 
 /* ============================================================
@@ -745,14 +681,6 @@ void kernel_main(void)
         }
     }
 
-    cpu_sti();
-
-    for (;;) {
-        char character;
-
-        if (keyboard_read(&character))
-            terminal_putchar(character);
-
-        cpu_hlt();
-    }
+    extern void xnuxx_rust_shell_run(void) __attribute__((noreturn));
+    xnuxx_rust_shell_run();
 }

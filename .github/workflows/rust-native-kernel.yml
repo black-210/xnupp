@@ -1,0 +1,40 @@
+name: Rust native kernel
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/rust-native-kernel.yml"
+      - "kernel/kernel.c"
+      - "kernel/rust/**"
+      - "xnuxx.mk"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/rust-native-kernel.yml"
+      - "kernel/kernel.c"
+      - "kernel/rust/**"
+      - "xnuxx.mk"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-unknown-linux-gnu
+          components: rustfmt
+      - name: Install kernel build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+      - name: Check formatting
+        run: cargo fmt --manifest-path kernel/rust/Cargo.toml -- --check
+      - name: Test Rust platform model
+        run: cargo test --manifest-path kernel/rust/Cargo.toml
+      - name: Build i386 kernel
+        run: make -B -f xnuxx.mk
